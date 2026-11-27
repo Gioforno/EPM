@@ -8,7 +8,7 @@
 #include <cuda_runtime.h>
 
 __global__ 
-void kernelMult(float* d_pmap, int width, int height, int z, Particle* d_ps, int n) {
+void kernelMult(float* d_pmap, int width, int height, int z, Particle* d_ps, int n, bool cutoff) {
     int row = blockIdx.y * blockDim.y + threadIdx.y;
     int col = blockIdx.x * blockDim.x + threadIdx.x;
 
@@ -23,7 +23,9 @@ void kernelMult(float* d_pmap, int width, int height, int z, Particle* d_ps, int
                 float dy = (float)row - d_ps[i].y;
                 float dz = (float)z - d_ps[i].z;
                 float d2 = dx*dx + dy*dy + dz*dz;
-                //if (d2 > 2500) continue; //cutoff check
+                if(cutoff) {//cutoff var
+                        if (d2 > 1225 || d2 == 0.0f) continue; 
+                    }
                 float d = sqrtf(dx*dx + dy*dy + dz*dz);
                 result += d_ps[i].q / d;
             }
@@ -40,7 +42,8 @@ float gpuN_calculate_z_slice(
     const int height,   // Height of the slice
     const int z,        // What z slice we are calculating
     const Particle* ps, // Particles of the system
-    const int n         // Number of particles
+    const int n,        // Number of particles
+    bool cutoff
     )        
 {
     cudaEvent_t start, stop;
@@ -55,7 +58,6 @@ float gpuN_calculate_z_slice(
 //copy data from memory to device
     cudaMemcpy(d_ps, ps, n*sizeof(Particle), cudaMemcpyHostToDevice);
 
-
 //device initialization
     dim3 DimBlock(16, 16);
     dim3 DimGrid((width  + DimBlock.x - 1) / DimBlock.x,
@@ -67,7 +69,7 @@ float gpuN_calculate_z_slice(
     cudaEventCreate(&stop);
 
     cudaEventRecord(start);
-    kernelMult<<<DimGrid,DimBlock>>>(d_pmap,width,height,z,d_ps,n);
+    kernelMult<<<DimGrid,DimBlock>>>(d_pmap,width,height,z,d_ps,n,cutoff);
     cudaEventRecord(stop);
 
     cudaEventSynchronize(stop);

@@ -12,7 +12,8 @@ int cpu_calculate_z_slice(
     const int height,   // Height of the slice
     const int z,        // What z slice we are calculating
     const Particle* ps, // Particles of the system
-    const int n         // Number of particles
+    const int n,         // Number of particles
+    bool cutoff
     )        
 {
 
@@ -32,7 +33,9 @@ int cpu_calculate_z_slice(
                 float dy = (float)y - ps[i].y;
                 float dz = (float)z - ps[i].z;
                 float d2 = dx*dx + dy*dy + dz*dz;
-                if (d2 > 2500) continue; //cutoff check
+                if(cutoff) {//cutoff var
+                        if (d2 > 1225 || d2 == 0.0f) continue; 
+                    }
                 float d = sqrtf(dx*dx + dy*dy + dz*dz);
                 result += ps[i].q / d;
             }

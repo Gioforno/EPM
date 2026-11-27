@@ -10,7 +10,7 @@
 #define TILE 16
 
 __global__ 
-void kernelMultTile(float* d_pmap, int width, int height, int z, Particle* d_ps, int n) {
+void kernelMultTile(float* d_pmap, int width, int height, int z, Particle* d_ps, int n, bool cutoff) {
 
     __shared__ Particle t_ps[TILE];
 
@@ -41,7 +41,10 @@ void kernelMultTile(float* d_pmap, int width, int height, int z, Particle* d_ps,
                     float dx = (float)col - t_ps[i].x;
                     float dy = (float)row - t_ps[i].y;
                     float dz = (float)z - t_ps[i].z;
-
+                    float d2 = dx*dx + dy*dy + dz*dz;
+                    if(cutoff) {//cutoff var
+                        if (d2 > 1225 || d2 == 0.0f) continue; 
+                    }
                     float d = sqrtf(dx*dx + dy*dy + dz*dz);
                     result += t_ps[i].q / d;
                 }
@@ -63,7 +66,8 @@ float gpuT_calculate_z_slice(
     const int height,   // Height of the slice
     const int z,        // What z slice we are calculating
     const Particle* ps, // Particles of the system
-    const int n         // Number of particles
+    const int n,         // Number of particles
+    bool cutoff
     )        
 {
     cudaEvent_t start, stop;
@@ -89,7 +93,7 @@ float gpuT_calculate_z_slice(
     cudaEventCreate(&stop);
 
     cudaEventRecord(start);
-    kernelMultTile<<<DimGrid,DimBlock>>>(d_pmap,width,height,z,d_ps,n);
+    kernelMultTile<<<DimGrid,DimBlock>>>(d_pmap,width,height,z,d_ps,n,cutoff);
     cudaEventRecord(stop);
 
     cudaEventSynchronize(stop);

@@ -102,7 +102,7 @@ void kernelMult(
                     float dy = (float)row - d_ps[j].y;
                     float dz = (float)z - d_ps[j].z;
                     float d2 = dx*dx + dy*dy + dz*dz;
-                    if(d2 > rc2) {
+                    if(d2 > rc2 || d2 == 0.0f) {
                         continue;
                     }
                     kept++;
@@ -133,7 +133,7 @@ float gpuC_calculate_z_slice(
     )        
 {
     cudaEvent_t start, stop;
-    int cutoff = 50;   //range of the cutoff
+    int cutoff = 35;   //range of the cutoff can be increase a little, not over 50
     int keys[n];
     int idx[n];
     int sortIdx[n];
