@@ -84,7 +84,7 @@ float gpuT_calculate_z_slice(
     dim3 DimGrid((width + TILE - 1) / TILE, (height + TILE - 1) / TILE);
 
 //device execution
-    std::cout<<"Starting GPU naive computation"<<std::endl;
+    std::cout<<"Starting GPU tiled computation"<<std::endl;
     cudaEventCreate(&start);
     cudaEventCreate(&stop);
 

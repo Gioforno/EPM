@@ -5,6 +5,7 @@
 #include "naive.cu"
 #include "tiled.cu"
 #include "cutoff.cu"
+#include "utils.cu"
 
 #include <cstdio>
 #include <chrono>
@@ -27,6 +28,7 @@
 
 int main() {
     
+
     const int N = 100000;
     const int W = 256;
     const int H = 256;
@@ -65,7 +67,7 @@ int main() {
 
 //GPU SPATIAL BINING COMPUTATION
 
-    float gpuC_time = gpuC_calculate_z_slice(pmapD, W, H, Z, particles,N);
+    float gpuC_time = gpuC_calculate_z_slice(pmapD, W, H, Z, particles, N);
     std::cout << "GPU cutoff time: " << gpuC_time << " ms\n" << std::endl;
 
     std::cout << "speedup GPU cutoff vs CPU x" << cpu_time/gpuC_time << "\n" << std::endl;
@@ -94,22 +96,27 @@ int main() {
             }
         }
     }
+
     if (epm_check_pmap_slices(pmapA, pmapD, W, H)) {
             printf("Potential maps A and D are approximately equal.\n");
     } else {
         printf("Potential maps A and D are NOT approximately equal.\n");
         for (int i = 0; i < W * H; i++) {
-            if (pmapA[i] != pmapC[i]) {
-                printf("Difference at index %d: pmapA=%f, pmapC=%f\n", i,pmapA[i], pmapC[i]);
+            if (pmapA[i] != pmapD[i]) {
+                printf("Difference at index %d: pmapB=%f, pmapD=%f\n", i,pmapB[i], pmapD[i]);
             }
         }
     }
+
+    double err = cutoffQuality(pmapA, pmapD,W,H);
+    printf("error of cutoff %f\n\n", err);
 
 
     delete[] particles;
     delete[] pmapA;
     delete[] pmapB;
     delete[] pmapC;
+    delete[] pmapD;
 
     return 0;
 }

@@ -31,7 +31,8 @@ int cpu_calculate_z_slice(
                 float dx = (float)x - ps[i].x;
                 float dy = (float)y - ps[i].y;
                 float dz = (float)z - ps[i].z;
-
+                float d2 = dx*dx + dy*dy + dz*dz;
+                if (d2 > 2500) continue; //cutoff check
                 float d = sqrtf(dx*dx + dy*dy + dz*dz);
                 result += ps[i].q / d;
             }
