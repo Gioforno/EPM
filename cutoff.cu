@@ -9,9 +9,9 @@
 #include <cuda_runtime.h>
 
 void computeKey(
-    const Particle* d_ps,
-    int height, 
+    const Particle* ps,
     int width, 
+    int height, 
     int z,
     int n,
     int* keys, 
@@ -21,12 +21,12 @@ void computeKey(
      {
     
     for(int i=0; i<n;i++) {
-        Particle p = d_ps[i];
+        Particle p = ps[i];
 
-        int cx = floor(p.x/dimCell);
-        int cy = floor(p.y/dimCell);
+        int cx = min(max((int)floor(p.x/dimCell), 0), width - 1);
+        int cy = min(max((int)floor(p.y/dimCell),0), height - 1);
 
-        keys[i] = (z*height + cy)*width+cx;
+        keys[i] = cy * width + cx;
         idx[i] = i;
     }
     
@@ -40,7 +40,9 @@ void sortKeys(
     int n
 ) 
     {
-    int count[n];
+    int count[numCell+1];
+    memset(count, 0, sizeof(count));
+
     for(int i=0;i<n;++i){
         count[keys[i]+1]++;
     }
@@ -48,7 +50,7 @@ void sortKeys(
         count[j+1] = count[j] + count[j+1];
     }
 
-    cellStart = count;
+    memcpy(cellStart, count, (numCell + 1)*sizeof(int));
 
     for (int i = 0; i < n; ++i) {
         sortIdx[count[keys[i]]++] = i;
@@ -62,7 +64,7 @@ void reorderParticle(Particle* o_ps, const Particle* ps, int* idx,int n) {
 }
 
 __global__ 
-void kernelMult(float* d_pmap, int width, int height, int z, Particle* d_ps, int n, int dimCell, int* cellStart) {
+void kernelMult(float* d_pmap, int width, int height, int z, Particle* d_ps, int n, int dimX, int dimY, int cutoff, int* cellStart) {
 
     int row = blockIdx.y * blockDim.y + threadIdx.y;
     int col = blockIdx.x * blockDim.x + threadIdx.x;
@@ -72,32 +74,31 @@ void kernelMult(float* d_pmap, int width, int height, int z, Particle* d_ps, int
 
         float result = 0.0f;
 
-        for (int i = 0; i < n; i++) {
+        int cx = min(max((int)floorf(col / cutoff), 0), dimX - 1);
+        int cy = min(max((int)floorf(row / cutoff), 0), dimY - 1);
 
-            int cx = floorf(col/dimCell);
-            int cy = floorf(row/dimCell);
+        int rc2 = cutoff*cutoff;
 
-            int r_co2 = dimCell*dimCell; 
+        for(int ny=max(cy-1, 0); ny<min(cy+1, dimY-1); ny++) {
+            int s = cellStart[ny*dimX + max(cx-1, 0)];
+            int f = cellStart[ny*dimX + min(cx+1, dimX-1) + 1];
 
-            for(int ny=max(cy-1, 0); ny<min(cy+1, height-1); ny++) {
-                int s = cellStart[ny*width + max(cx-1, 0)];
-                int f = cellStart[ny*width + min(cx+1, width-1) + 1];
-                for (int j=s;j<f;j++) {
-                    
-                    float dx = (float)col - d_ps[j].x;
-                    float dy = (float)row - d_ps[j].y;
-                    float dz = (float)z - d_ps[j].z;
-                    float d2 = dx*dx + dy*dy + dz*dz;
-                    if(d2 > r_co2) {
-                        continue;
-                    }
-                    float d = sqrtf(d);
-
-                    result += d_ps[i].q / d;
+            for (int j=s;j<f;j++) {
+                
+                float dx = (float)col - d_ps[j].x;
+                float dy = (float)row - d_ps[j].y;
+                float dz = (float)z - d_ps[j].z;
+                float d2 = dx*dx + dy*dy + dz*dz;
+                if(d2 > rc2 || rc2 == 0) {
+                    continue;
                 }
+                float d = sqrtf(d);
+
+                result += d_ps[j].q / d;
             }
-            d_pmap[width * row + col] = result;
         }
+        d_pmap[width * row + col] = result;
+
     }
 }
 
@@ -115,15 +116,16 @@ float gpuC_calculate_z_slice(
     int keys[n];
     int idx[n];
     int sortIdx[n];
-    
-    int dimCell = cutoff*(1+10-6);  //avoid division by 0
-    int numCells = (width/dimCell)*(height/dimCell);
+
+    int dimX = (width  +cutoff - 1) /cutoff;      
+    int dimY = (height +cutoff - 1) /cutoff;
+    int numCells = dimX*dimY;
     int cellStart[numCells+1];
-    Particle* o_ps;
+    Particle* o_ps = new Particle[n];
 
     auto startC = std::chrono::high_resolution_clock::now();
 
-    computeKey(ps,height,width,z,n,keys,idx,dimCell);
+    computeKey(ps,dimX,dimY,z,n,keys,idx,cutoff);
 
     sortKeys(keys, idx, numCells, cellStart, sortIdx,n);
 
@@ -160,7 +162,7 @@ float gpuC_calculate_z_slice(
 
     cudaEventRecord(start);
 
-    kernelMult<<<DimGrid,DimBlock>>>(d_pmap,width,height,z,od_ps,n,dimCell,cellStart);
+    kernelMult<<<DimGrid,DimBlock>>>(d_pmap,width,height,z,od_ps,n,dimX, dimY, cutoff,cellStart);
     cudaEventRecord(stop);
 
     cudaEventSynchronize(stop);
@@ -178,6 +180,7 @@ float gpuC_calculate_z_slice(
     cudaFree(d_pmap);
     cudaFree(od_ps);
     cudaFree(cellStart);
+    delete[] o_ps;
 
     return duration.count()+time;
 
