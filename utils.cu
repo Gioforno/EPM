@@ -1,4 +1,3 @@
-#include <cmath>
 #include <cstdio>
 #include <algorithm>
 
@@ -24,4 +23,3 @@ double cutoffQuality(const float* A, const float* D, int W, int H, double tol = 
     printf("verdict (tol %.1f%%): %s\n", 100.0 * tol, normErr <= tol ? "GOOD" : "NOT good enough");
     return normErr;
 }
-

@@ -133,7 +133,7 @@ float gpuC_calculate_z_slice(
     )        
 {
     cudaEvent_t start, stop;
-    int cutoff = 35;   //range of the cutoff can be increase a little, not over 50
+    int cutoff = 45;   //range of the cutoff can be increase a little, not over 50
     int keys[n];
     int idx[n];
     int sortIdx[n];

@@ -54,7 +54,7 @@ int main() {
     std::cout << "CPU Time: " << cpu_time << " ms\n" << std::endl;
 
     int cpu_time_c = cpu_calculate_z_slice(pmapA_c, W, H, Z, particles, N, true);
-    std::cout << "CPU cutoff Time: " << cpu_time_c << " ms\n" << std::endl;
+    std::cout << "CPU cutoff Time: " << cpu_time/cpu_time_c << " ms\n" << std::endl;
 
 
 //GPU NAIVE COMPUTATION
@@ -93,6 +93,8 @@ int main() {
     std::cout << "speedup GPU cutoff vs CPU x" << cpu_time_c/gpuC_time << "\n" << std::endl;
     std::cout << "speedup GPU cutoff vs GPU naive x" << gpuN_time_c/gpuC_time << "\n" << std::endl;
     std::cout << "speedup GPU cutoff vs GPU tiled x" << gpuT_time_c/gpuC_time << "\n" << std::endl;
+
+
 
 
     // Check if the potential maps are approximately equal
