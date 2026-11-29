@@ -23,7 +23,13 @@
     implement enhanced parallel code OK
 
 
-    implement spatial binning
+    implement spatial binning OK
+
+    report write 
+
+    clean files
+        appropriated comment
+        print only interesting results
 */
 
 int main() {
