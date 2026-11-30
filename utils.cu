@@ -10,8 +10,10 @@ double cutoffQuality(const float* A, const float* D, int W, int H, double tol = 
     for (int i = 0; i < N; ++i) {
         double a = A[i], d = D[i];
         double e = std::fabs(a - d);
-        sAbsErr += e;          sAbsRef += std::fabs(a);
-        sSqErr  += e * e;      sSqRef  += a * a;
+        sAbsErr += e;          
+        sAbsRef += std::fabs(a);
+        sSqErr  += e * e;      
+        sSqRef  += a * a;
         maxErr = std::max(maxErr, e);
         maxRef = std::max(maxRef, std::fabs(a));
     }
@@ -20,6 +22,5 @@ double cutoffQuality(const float* A, const float* D, int W, int H, double tol = 
     printf("normalized error : %.4f %%\n", 100.0 * normErr);
     printf("RMS error        : %.4f %%\n", 100.0 * std::sqrt(sSqErr / sSqRef));
     printf("max error        : %.4f %% of max|A|\n", 100.0 * maxErr / maxRef);
-    printf("verdict (tol %.1f%%): %s\n", 100.0 * tol, normErr <= tol ? "GOOD" : "NOT good enough");
     return normErr;
 }

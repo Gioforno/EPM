@@ -16,8 +16,7 @@ int cpu_calculate_z_slice(
     bool cutoff
     )        
 {
-
-    std::cout<<"Starting CPU computation"<<std::endl;
+    if(!cutoff) std::cout<<"Starting CPU computation"<<std::endl;
     auto start = std::chrono::high_resolution_clock::now();
 
     // Iterate over all grid points in the 2D slice
@@ -34,7 +33,7 @@ int cpu_calculate_z_slice(
                 float dz = (float)z - ps[i].z;
                 float d2 = dx*dx + dy*dy + dz*dz;
                 if(cutoff) {//cutoff var
-                        if (d2 > 2025 || d2 == 0.0f) continue; 
+                        if (d2 > 1600 || d2 == 0.0f) continue; 
                     }
                 float d = sqrtf(dx*dx + dy*dy + dz*dz);
                 result += ps[i].q / d;

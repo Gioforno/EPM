@@ -24,7 +24,7 @@ void kernelMult(float* d_pmap, int width, int height, int z, Particle* d_ps, int
                 float dz = (float)z - d_ps[i].z;
                 float d2 = dx*dx + dy*dy + dz*dz;
                 if(cutoff) {//cutoff var
-                        if (d2 > 2025 || d2 == 0.0f) continue; 
+                        if (d2 > 1600 || d2 == 0.0f) continue; 
                     }
                 float d = sqrtf(dx*dx + dy*dy + dz*dz);
                 result += d_ps[i].q / d;
@@ -64,7 +64,7 @@ float gpuN_calculate_z_slice(
                 (height + DimBlock.y - 1) / DimBlock.y);
 
 //device execution
-    std::cout<<"Starting GPU naive computation"<<std::endl;
+    if(!cutoff) std::cout<<"Starting GPU naive computation"<<std::endl;
     cudaEventCreate(&start);
     cudaEventCreate(&stop);
 
